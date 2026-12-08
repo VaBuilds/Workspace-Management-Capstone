@@ -8,12 +8,16 @@ export const AuditLogPage = () => {
     const { id } = useParams<{ id: string }>();
     const [logs, setLogs] = useState<AuditLog[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!id) return;
         auditApi.getWorkspaceLogs(id)
             .then(setLogs)
-            .catch(err => console.error("Failed to load logs", err))
+            .catch(err => {
+                console.error("Failed to load logs", err);
+                setLoadError('Could not load the audit log. Check your connection and try again.');
+            })
             .finally(() => setLoading(false));
     }, [id]);
 
@@ -36,7 +40,9 @@ export const AuditLogPage = () => {
             </header>
 
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                {logs.length === 0 ? (
+                {loadError ? (
+                    <div role="alert" className="p-10 text-center text-red-600">{loadError}</div>
+                ) : logs.length === 0 ? (
                     <div className="p-10 text-center text-slate-500">No activity logged yet.</div>
                 ) : (
                     <div className="divide-y divide-slate-100">
