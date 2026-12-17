@@ -186,7 +186,8 @@ export const Approvals = () => {
   };
 
   const handleExportCsv = () => {
-    const recordsToExport = history.filter(record => {
+    // MASTER sees all history and never loads adminWorkspaceIds, so only scope the export for workspace admins.
+    const recordsToExport = globalRole === 'MASTER' ? history : history.filter(record => {
       const workspaceIds = record.resource?.workspace_resource?.map((wr: any) => wr.workspace_id) ?? [];
       return workspaceIds.some(wsId => adminWorkspaceIds.includes(wsId));
     });
