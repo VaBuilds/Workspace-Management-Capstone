@@ -30,17 +30,22 @@ interface Props {
 export function WorkspaceReservations({ workspace, userId, canBook }: Props) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [booking, setBooking] = useState(false);
   const [form, setForm] = useState({ start: '', end: '', purpose: '' });
 
   const load = () => {
     setLoading(true);
+    setLoadError(null);
     const from = new Date().toISOString();
     reservationApi
       .getByWorkspace(workspace.id, from)
       .then(setReservations)
-      .catch(console.error)
+      .catch((err: unknown) => {
+        console.error('Failed to load reservations:', err);
+        setLoadError(err instanceof Error && err.message ? err.message : 'Could not load reservations.');
+      })
       .finally(() => setLoading(false));
   };
 
@@ -131,6 +136,13 @@ export function WorkspaceReservations({ workspace, userId, canBook }: Props) {
       {loading ? (
         <div className="flex justify-center py-10">
           <Loader2 className="animate-spin text-indigo-600" size={32} />
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <span>Could not load reservations: {loadError}</span>
+          <button type="button" onClick={load} className="font-semibold underline hover:text-rose-900">
+            Try again
+          </button>
         </div>
       ) : reservations.length === 0 ? (
         <p className="mt-6 text-sm text-slate-500">No upcoming reservations.</p>
