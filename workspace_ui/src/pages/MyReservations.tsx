@@ -30,14 +30,21 @@ export const MyReservations = () => {
   const { user } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
     reservationApi
       .getByUser(user.id)
-      .then(setReservations)
-      .catch(console.error)
+      .then((data) => {
+        setReservations(data);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        console.error('Failed to load reservations:', err);
+        setLoadError(err instanceof Error && err.message ? err.message : 'Could not load your reservations.');
+      })
       .finally(() => setLoading(false));
   }, [user?.id]);
 
@@ -130,10 +137,18 @@ export const MyReservations = () => {
         <p className="mt-2 text-slate-600">Rooms and labs you have booked across campus.</p>
       </header>
 
+      {loadError && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          Could not load your reservations: {loadError} Refresh the page to try again.
+        </div>
+      )}
+
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-slate-900">Upcoming ({upcoming.length})</h2>
         {upcoming.length === 0 ? (
-          <p className="text-sm text-slate-500">No upcoming reservations. Open a room or lab workspace to book time.</p>
+          !loadError && (
+            <p className="text-sm text-slate-500">No upcoming reservations. Open a room or lab workspace to book time.</p>
+          )
         ) : (
           <ul className="space-y-3">{upcoming.map((r) => renderRow(r, true))}</ul>
         )}
