@@ -15,6 +15,7 @@ export const MyResources = () => {
   const { user } = useAuth();
   const [borrows, setBorrows] = useState<BorrowRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [returningId, setReturningId] = useState<string | null>(null);
   const [pendingBorrows, setPendingBorrows] = useState<BorrowRequest[]>([]);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -28,11 +29,17 @@ export const MyResources = () => {
     Promise.all([
       borrowApi.getUserBorrows(user.id),
       borrowApi.getUserPendingRequests(user.id),
-    ]).then(([borrowed, pending]) => {
-      setBorrows(borrowed);
-      setPendingBorrows(pending);
-      setLoading(false);
-    });
+    ])
+      .then(([borrowed, pending]) => {
+        setBorrows(borrowed);
+        setPendingBorrows(pending);
+        setLoadError(null);
+      })
+      .catch((err: unknown) => {
+        console.error('Failed to load borrowed resources:', err);
+        setLoadError(err instanceof Error && err.message ? err.message : 'Could not load your resources.');
+      })
+      .finally(() => setLoading(false));
   }, [user?.id]);
 
   // return a borrowed resource, updates borrow request and resource status
@@ -85,6 +92,12 @@ export const MyResources = () => {
         <h1 className="text-3xl font-bold text-slate-900 tracking-tight">My Resources</h1>
         <p className="text-slate-500 mt-2 text-lg">Resources you currently have borrowed.</p>
       </header>
+
+      {loadError && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          Could not load your resources: {loadError} Refresh the page to try again.
+        </div>
+      )}
 
       {/* Pending Requests Section */}
       <div className="space-y-4">
